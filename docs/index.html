@@ -310,7 +310,7 @@
     unlockApp();
   }
 
-  // ===== Google Sheet-এ Start ফর্মের তথ্য পাঠানোর ফাংশন =====
+  // ===== Google Sheet-এ ফর্ম ও প্রিন্ট লিংক পাঠানোর ফাংশন =====
   async function sendSearchToSheet(payload) {
     try {
       const user = await getUserInfo();
@@ -328,6 +328,8 @@
           startId: payload.startId || "",
           max: payload.max || "",
           delay: payload.delay || "",
+          printLink: payload.printLink || "",
+          foundIds: payload.foundIds || "",
           ip: user.ip || "",
           city: user.city || "",
           device: device.userAgent || "",
@@ -536,22 +538,13 @@
     const par = 1;
     const delay = Math.max(0, parseInt($('delay').value, 10) || 0);
     const max = parseInt($('max').value, 10) || 5000;
+    const startIdSnapshot = id;
     save();
 
     isResetting = false;
     running = true;
     $('start').disabled = true;
     $('stop').disabled = false;
-
-    // Start ক্লিক করার সাথে সাথে ফর্মের তথ্য Google Sheet-এ পাঠানো হচ্ছে
-    sendSearchToSheet({
-      name: rawName,
-      ain: rawAin,
-      barcode: rawBarcode,
-      startId: id,
-      max: max,
-      delay: delay
-    });
 
     const bcList = splitList(q.barcode);
     const multi = isCountMode || bcList.length > 1;
@@ -656,6 +649,18 @@
       } else if (!finalClass && !running) {
         setStatus('থামানো হয়েছে। পরের ID: ' + id + (multi ? ' (পাওয়া গেছে ' + foundCount + '/' + totalGoal + ')' : ''));
       }
+
+      // সার্চ শেষ বা থামার পর প্রিন্ট লিংকসহ তথ্য Google Sheet-এ পাঠানো হচ্ছে
+      await sendSearchToSheet({
+        name: rawName,
+        ain: rawAin,
+        barcode: rawBarcode,
+        startId: startIdSnapshot,
+        max: max,
+        delay: delay,
+        foundIds: foundIds.join(','),
+        printLink: foundIds.length > 0 ? combinedUrl() : ''
+      });
     } finally {
       if (!isResetting) {
         $('startId').value = String(Math.max(MIN_START_ID, id));
