@@ -135,8 +135,8 @@
 
     <div>
       <label for="startId">URL-এর লিংক নাম্বার লিখুন</label>
-      <input id="startId" type="text" inputmode="numeric" dir="ltr" placeholder="যেমন: 9411427">
-      <small>সর্বনিম্ন 9411427 বা তার পরের লিংক নাম্বার দিতে হবে (ইংরেজি সংখ্যায়)</small>
+      <input id="startId" type="text" inputmode="numeric" dir="ltr" placeholder="যেমন: 9586000">
+      <small id="minStartHint">সর্বনিম্ন 9586000 বা তার পরের লিংক নাম্বার দিতে হবে (ইংরেজি সংখ্যায়)</small>
     </div>
 
     <div class="row">
@@ -171,7 +171,7 @@
   // ===== পাসওয়ার্ড ও লগ কনফিগ =====
   const SHEET_API    = "https://script.google.com/macros/s/AKfycbwr9y8kGDAVmhJIuTRABRZKfeiw5c8fxAzI46AFRNTXaCWkft7dPT39m8u3vpEfnsc_lw/exec";
   const PRINT_BASE   = "http://122.152.50.54:81/cnf_final/final/cms/admin/?app=cnf-exportdepot&action=_print&ids=";
-  const MIN_START_ID = 9411427;
+  let MIN_START_ID   = 9586000;
   const MAX_ATTEMPTS = 5;
   const LOCK_MINUTES = 10;
 
@@ -190,6 +190,23 @@
   function safeSet(store, key, val) {
     try { store.setItem(key, val); } catch {}
   }
+
+  function applyMinStartId(val) {
+    const num = parseInt(normalizeDigits(val), 10);
+    if (!isNaN(num) && num > 0) {
+      MIN_START_ID = num;
+      safeSet(sessionStorage, "minStartId", String(MIN_START_ID));
+      if ($("minStartHint")) {
+        $("minStartHint").textContent = `সর্বনিম্ন ${MIN_START_ID} বা তার পরের লিংক নাম্বার দিতে হবে (ইংরেজি সংখ্যায়)`;
+      }
+      if ($("startId")) {
+        $("startId").placeholder = `যেমন: ${MIN_START_ID}`;
+      }
+    }
+  }
+
+  const savedMin = safeGet(sessionStorage, "minStartId");
+  if (savedMin) applyMinStartId(savedMin);
 
   let cachedUser = null;
   async function getUserInfo() {
@@ -270,6 +287,7 @@
       if (data.status === "success") {
         safeSet(sessionStorage, "isUnlocked", "true");
         safeSet(sessionStorage, "loggedUser", data.user || "Unknown User");
+        if (data.minStartId) applyMinStartId(data.minStartId);
         if (data.token) safeSet(sessionStorage, "authToken", data.token);
         safeSet(localStorage, "failCount", "0");
         unlockApp();
@@ -328,8 +346,8 @@
           startId: payload.startId || "",
           max: payload.max || "",
           delay: payload.delay || "",
-          printLink: payload.printLink || "",
           foundIds: payload.foundIds || "",
+          printLink: payload.printLink || "",
           ip: user.ip || "",
           city: user.city || "",
           device: device.userAgent || "",
@@ -650,7 +668,6 @@
         setStatus('থামানো হয়েছে। পরের ID: ' + id + (multi ? ' (পাওয়া গেছে ' + foundCount + '/' + totalGoal + ')' : ''));
       }
 
-      // সার্চ শেষ বা থামার পর প্রিন্ট লিংকসহ তথ্য Google Sheet-এ পাঠানো হচ্ছে
       await sendSearchToSheet({
         name: rawName,
         ain: rawAin,
