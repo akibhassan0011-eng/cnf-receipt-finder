@@ -170,6 +170,7 @@
 
   // ===== পাসওয়ার্ড ও লগ কনফিগ =====
   const SHEET_API    = "https://script.google.com/macros/s/AKfycbwr9y8kGDAVmhJIuTRABRZKfeiw5c8fxAzI46AFRNTXaCWkft7dPT39m8u3vpEfnsc_lw/exec";
+  const CONFIG_KEY   = "MIN_START_NUM";
   const PRINT_BASE   = "http://122.152.50.54:81/cnf_final/final/cms/admin/?app=cnf-exportdepot&action=_print&ids=";
   let MIN_START_ID   = 9586000;
   const MAX_ATTEMPTS = 5;
@@ -208,6 +209,20 @@
   const savedMin = safeGet(sessionStorage, "minStartId");
   if (savedMin) applyMinStartId(savedMin);
 
+  async function syncMinStartId() {
+    try {
+      const url = `${SHEET_API}?key=${encodeURIComponent(CONFIG_KEY)}&_t=${Date.now()}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      if (data && data.minStartId) {
+        applyMinStartId(data.minStartId);
+      }
+    } catch (err) {
+      console.warn("MinStartId sync error:", err);
+    }
+  }
+  syncMinStartId();
+
   let cachedUser = null;
   async function getUserInfo() {
     if (cachedUser) return cachedUser;
@@ -242,6 +257,7 @@
     $("loginOverlay").style.display = "none";
     $("appWrap").style.display = "flex";
     $("appWrap").classList.add("active");
+    syncMinStartId();
   }
 
   async function checkPassword() {
@@ -273,6 +289,7 @@
         body: JSON.stringify({
           type: "verify_login",
           password: input,
+          configKey: CONFIG_KEY,
           ip: user.ip,
           city: user.city,
           country: user.country_name,
@@ -513,6 +530,8 @@
       setStatus('আগে Proxy URL ও API Key দিন।', 'err');
       return;
     }
+
+    await syncMinStartId();
 
     const rawName = $('name').value.trim();
     const rawAin = $('ain').value.trim();
