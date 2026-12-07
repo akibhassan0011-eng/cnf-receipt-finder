@@ -640,9 +640,9 @@
             addFound(r.id, label);
             showReceipt(r.id);
             foundCount++;
-            id = r.id + 1;
 
             if (!multi) {
+              id = r.id + 1;
               setStatus('✅ মিলেছে! রিসিট ID: ' + r.id + (i.receiptNo ? ' (' + i.receiptNo + ')' : ''), 'ok');
               finalClass = 'ok';
               done = true;
@@ -650,6 +650,7 @@
             }
             if (isCountMode) {
               if (foundCount >= targetCount) {
+                id = r.id + 1;
                 setStatus('✅ নির্ধারিত ' + targetCount + 'টি রিসিট/বারকোড পাওয়া গেছে। ডান পাশে দেখানো হচ্ছে।', 'ok');
                 showAll();
                 finalClass = 'ok';
@@ -660,6 +661,7 @@
             }
             hits.forEach((h) => remaining.delete(h.toLowerCase()));
             if (remaining.size === 0) {
+              id = r.id + 1;
               setStatus('✅ সবগুলো পাওয়া গেছে (' + bcList.length + 'টি)। ডান পাশে সব রিসিট একসাথে দেখানো হচ্ছে।', 'ok');
               showAll();
               finalClass = 'ok';
